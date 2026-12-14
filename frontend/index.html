@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简历RMS专家 - 管理后台</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>🎯 RMS专家</h1>
+                <p>猎头版</p>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-page="search">
+                    <span class="icon">🔍</span>
+                    <span>候选人搜索</span>
+                </a>
+                <a href="#" class="nav-item" data-page="candidates">
+                    <span class="icon">👥</span>
+                    <span>候选人管理</span>
+                </a>
+                <a href="#" class="nav-item" data-page="upload">
+                    <span class="icon">📄</span>
+                    <span>简历上传</span>
+                </a>
+                <a href="#" class="nav-item" data-page="rules">
+                    <span class="icon">📋</span>
+                    <span>Mapping规则</span>
+                </a>
+                <a href="#" class="nav-item" data-page="scraper">
+                    <span class="icon">🕷️</span>
+                    <span>数据采集</span>
+                </a>
+                <a href="#" class="nav-item" data-page="settings">
+                    <span class="icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="version">v1.0.0</div>
+                <div class="status">
+                    <span class="status-dot"></span>
+                    <span id="connectionStatus">连接中...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 搜索页面 -->
+            <section id="page-search" class="page active">
+                <div class="page-header">
+                    <h2>🔍 候选人智能搜索</h2>
+                    <div class="header-actions">
+                        <button class="btn btn-secondary" onclick="app.saveCurrentRule()">
+                            💾 保存规则
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="search-container">
+                    <div class="search-form">
+                        <div class="form-group">
+                            <label>Title (职位)</label>
+                            <select id="search-title" class="form-control">
+                                <option value="">选择职位...</option>
+                            </select>
+                            <div class="expanded-tags" id="expanded-title"></div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>地区</label>
+                            <select id="search-region" class="form-control">
+                                <option value="">选择地区...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>品牌分类</label>
+                            <select id="search-brand" class="form-control">
+                                <option value="">选择品牌...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>工作年限</label>
+                            <select id="search-experience" class="form-control">
+                                <option value="">不限</option>
+                                <option value="3">3年+</option>
+                                <option value="5">5年+</option>
+                                <option value="8">8年+</option>
+                                <option value="10">10年+</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>关键词</label>
+                            <div class="keyword-input">
+                                <input type="text" id="search-keyword" placeholder="输入关键词..." class="form-control">
+                                <button class="btn btn-small" onclick="app.addKeyword()">添加</button>
+                            </div>
+                            <div class="keyword-tags" id="keyword-tags"></div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="search-team">
+                                <span>需要带团队经验</span>
+                            </label>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button class="btn btn-primary btn-large" onclick="app.executeSearch()">
+                                🔍 开始搜索
+                            </button>
+                            <button class="btn btn-secondary" onclick="app.clearSearch()">
+                                清空条件
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="search-results">
+                        <div class="results-header">
+                            <h3>搜索结果 <span id="results-count">(0)</span></h3>
+                            <div class="results-actions">
+                                <button class="btn btn-small" onclick="app.exportResults()">
+                                    📥 导出Excel
+                                </button>
+                            </div>
+                        </div>
+                        <div class="results-list" id="results-list">
+                            <div class="empty-state">
+                                <p>输入搜索条件，点击"开始搜索"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 候选人管理页面 -->
+            <section id="page-candidates" class="page">
+                <div class="page-header">
+                    <h2>👥 候选人管理</h2>
+                    <div class="header-actions">
+                        <select id="filter-status" class="form-control form-control-small" onchange="app.filterCandidates()">
+                            <option value="">全部状态</option>
+                            <option value="active">待联系</option>
+                            <option value="contacted">已联系</option>
+                            <option value="interviewing">面试中</option>
+                            <option value="hired">已入职</option>
+                            <option value="rejected">不合适</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="app.exportAllCandidates()">
+                            📥 导出全部
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="candidates-stats" id="candidates-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-total">0</div>
+                        <div class="stat-label">总计</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-active">0</div>
+                        <div class="stat-label">待联系</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-contacted">0</div>
+                        <div class="stat-label">已联系</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-interviewing">0</div>
+                        <div class="stat-label">面试中</div>
+                    </div>
+                </div>
+                
+                <div class="candidates-table-container">
+                    <table class="candidates-table">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>职位</th>
+                                <th>公司</th>
+                                <th>地区</th>
+                                <th>工作年限</th>
+                                <th>状态</th>
+                                <th>来源</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="candidates-tbody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="pagination" id="pagination"></div>
+            </section>
+
+            <!-- 简历上传页面 -->
+            <section id="page-upload" class="page">
+                <div class="page-header">
+                    <h2>📄 简历上传与解析</h2>
+                </div>
+                
+                <div class="upload-container">
+                    <div class="upload-zone" id="upload-zone">
+                        <div class="upload-icon">📁</div>
+                        <p>拖拽简历文件到此处，或点击选择文件</p>
+                        <p class="upload-hint">支持 PDF、DOCX、DOC、TXT 格式，单个文件不超过10MB</p>
+                        <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt" multiple hidden>
+                        <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">
+                            选择文件
+                        </button>
+                    </div>
+                    
+                    <div class="upload-progress" id="upload-progress" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <div class="progress-text" id="progress-text">上传中...</div>
+                    </div>
+                    
+                    <div class="upload-history">
+                        <h3>上传历史</h3>
+                        <div id="upload-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Mapping规则页面 -->
+            <section id="page-rules" class="page">
+                <div class="page-header">
+                    <h2>📋 Mapping规则管理</h2>
+                    <div class="header-actions">
+                        <button class="btn btn-primary" onclick="app.showCreateRuleModal()">
+                            ➕ 新建规则
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="rules-container">
+                    <div class="saved-rules">
+                        <h3>已保存的规则</h3>
+                        <div id="rules-list"></div>
+                    </div>
+                    
+                    <div class="title-library">
+                        <h3>Title映射库</h3>
+                        <div class="title-categories" id="title-categories"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 数据采集页面 -->
+            <section id="page-scraper" class="page">
+                <div class="page-header">
+                    <h2>🕷️ 数据采集配置</h2>
+                </div>
+                
+                <div class="scraper-container">
+                    <div class="platform-config">
+                        <h3>平台配置</h3>
+                        <div class="platform-list">
+                            <div class="platform-item">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" data-platform="liepin">
+                                    <span>猎聘</span>
+                                </label>
+                                <input type="text" placeholder="Cookie配置" class="form-control" data-field="cookie">
+                            </div>
+                            <div class="platform-item">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" data-platform="boss">
+                                    <span>Boss直聘</span>
+                                </label>
+                                <input type="text" placeholder="Cookie配置" class="form-control" data-field="cookie">
+                            </div>
+                            <div class="platform-item">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" data-platform="zhilian">
+                                    <span>智联招聘</span>
+                                </label>
+                                <input type="text" placeholder="Cookie配置" class="form-control" data-field="cookie">
+                            </div>
+                            <div class="platform-item">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" data-platform="51job">
+                                    <span>前程无忧</span>
+                                </label>
+                                <input type="text" placeholder="Cookie配置" class="form-control" data-field="cookie">
+                            </div>
+                            <div class="platform-item">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" data-platform="maimai">
+                                    <span>脉脉</span>
+                                </label>
+                                <input type="text" placeholder="登录Token" class="form-control" data-field="token">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="scraper-settings">
+                        <h3>采集设置</h3>
+                        <div class="setting-item">
+                            <label>请求间隔 (毫秒)</label>
+                            <input type="number" id="request-interval" value="3000" min="1000" max="10000" class="form-control">
+                            <p class="setting-hint">建议 3000-5000ms，避免被封禁</p>
+                        </div>
+                        <div class="setting-item">
+                            <label>最大采集数量</label>
+                            <input type="number" id="max-count" value="100" min="1" max="1000" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div class="scraper-actions">
+                        <button class="btn btn-primary" onclick="app.startScraping()">
+                            🚀 开始采集
+                        </button>
+                        <button class="btn btn-danger" onclick="app.stopScraping()">
+                            ⏹️ 停止采集
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 系统设置页面 -->
+            <section id="page-settings" class="page">
+                <div class="page-header">
+                    <h2>⚙️ 系统设置</h2>
+                </div>
+                
+                <div class="settings-container">
+                    <div class="settings-section">
+                        <h3>服务配置</h3>
+                        <div class="setting-item">
+                            <label>后端服务地址</label>
+                            <input type="text" id="api-url" value="http://localhost:8000" class="form-control">
+                        </div>
+                        <div class="setting-item">
+                            <label>Embedding模型</label>
+                            <select id="embedding-model" class="form-control">
+                                <option value="moka-ai/m3e-base">m3e-base (推荐)</option>
+                                <option value="paraphrase-multilingual-MiniLM-L12-v2">paraphrase-multilingual</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h3>数据管理</h3>
+                        <button class="btn btn-secondary" onclick="app.exportDatabase()">
+                            📤 导出数据库
+                        </button>
+                        <button class="btn btn-secondary" onclick="app.importDatabase()">
+                            📥 导入数据库
+                        </button>
+                        <button class="btn btn-danger" onclick="app.clearDatabase()">
+                            🗑️ 清空数据库
+                        </button>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h3>关于</h3>
+                        <p>简历RMS专家 - 猎头版 v1.0.0</p>
+                        <p>基于RAG技术的本地简历分析系统</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 候选人详情弹窗 -->
+    <div class="modal" id="candidate-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">候选人详情</h3>
+                <button class="modal-close" onclick="app.closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="app.closeModal()">关闭</button>
+                <button class="btn btn-primary" onclick="app.saveCandidateStatus()">保存状态</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建规则弹窗 -->
+    <div class="modal" id="rule-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>保存Mapping规则</h3>
+                <button class="modal-close" onclick="app.closeRuleModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>规则名称</label>
+                    <input type="text" id="rule-name" class="form-control" placeholder="例如：比亚迪华东区域销售">
+                </div>
+                <div class="form-group">
+                    <label>规则描述</label>
+                    <textarea id="rule-description" class="form-control" rows="3" placeholder="描述此规则的用途..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="app.closeRuleModal()">取消</button>
+                <button class="btn btn-primary" onclick="app.saveRule()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
