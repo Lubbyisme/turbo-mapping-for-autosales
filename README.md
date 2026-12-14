@@ -153,4 +153,72 @@ git branch -M main
 git push -u origin main
 ```
 
-> 后续更新只需：`git add .` → `git commit -m "说明"` → `git push`
+已确认的问题
+
+
+一键启动在新版 Python 上会失败
+
+README 写的是 Python 3.10+，但依赖锁定过死。
+pydantic==2.5.3 对应的 pydantic-core==2.14.6 没有 Python 3.13 的预编译包；chromadb==0.4.22 依赖的 chroma-hnswlib==0.7.3 只到 cp311 有 Windows wheel。
+实测：Python 3.13 解析依赖直接失败；Python 3.12 依赖解析能通过，但 chroma-hnswlib 需要源码编译，仍可能受本机 C++ 编译环境影响。
+建议把文档改成 Python 3.10 或 3.11，并放宽依赖版本。
+
+
+
+依赖安装失败时，启动脚本仍会继续，错误提示具有误导性
+
+启动.bat 第 41-44 行只是打印“部分依赖安装失败”，第 51 行仍然启动 main.py。
+如果 pip 因解析失败什么都没装，后端会立刻因为 ModuleNotFoundError: fastapi 退出。
+
+
+
+RAG / 向量检索实际上是空壳
+
+backend/app/services/embedding.py 里定义了 add_to_collection()，但全项目没有任何地方调用它。
+候选人创建、简历上传、采集导入都不会写入 Chroma。
+因此 /api/search/similar/{id}（找相似候选人）查的是空向量库，基本永远返回空结果。
+普通搜索也只是 SQL LIKE + 关键词打分，没有用到语义检索。
+
+
+
+Excel 导出前后端不匹配
+
+后端 /api/upload/export/excel 返回的是 JSON：{filename, path, count}。
+前端 frontend/js/api.js 的 exportExcel() 却按 response.blob() 处理。
+实际点击导出时，下载下来的很可能不是有效 xlsx，而是 JSON 内容。
+
+
+
+网页采集功能大概率不可用
+
+services/scraper.py 用简单正则匹配猎聘、Boss、智联、脉脉的 HTML。
+这些站点主要是 JS 渲染且有反爬，返回的 HTML 里通常没有目标结构，结果大概率是 0 条。
+ScraperManager.load_cookies() 定义了但未被调用；重启后持久化 Cookie 不会自动加载。
+此外这类抓取还可能违反平台条款，不适合作为稳定功能依赖。
+
+
+
+若干逻辑细节问题
+
+require_team_experience 用 Candidate.experiences.contains("团队") 判断，但 experiences 存的是字典列表，实际几乎不会命中。
+搜索接口的 total 返回的是当前页结果数，不是真正总数，分页统计不准。
+批量上传里 candidate.id 在 commit() 前就被读取，返回值里的 id 可能是 None。
+main.py 绑定 0.0.0.0 且没有鉴权，局域网内其他人可访问本地数据接口。
+
+
+
+还能用的部分
+
+代码语法本身没问题：python -m compileall 全部通过。
+在 Python 3.10/3.11 环境下，候选人增删改查、Mapping 规则、简历解析、后台页面这些基础功能大概率可以跑起来。
+浏览器扩展的清单和权限配置看起来是完整的，但页面适配效果我没有继续验证。
+
+建议的修复顺序
+
+先把 Python 版本要求改成 3.10/3.11，并更新 requirements.txt 的版本约束。
+在 启动.bat 里让依赖安装失败时直接退出，而不是继续启动。
+在候选人新增/上传/导入时调用 embedding_service.add_to_collection()，否则 RAG 不成立。
+统一 Excel 导出接口：后端返回 FileResponse，或前端改成读取 JSON 里的文件路径。
+采集模块要么换成浏览器扩展当前页面抓取，要么明确标注为实验功能。
+
+仓库公开 Issue 列表是空的，所以这些问题目前没有记录在里面。
